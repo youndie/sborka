@@ -44,8 +44,10 @@ ksp = "2.3.12"
 # file, and a catalog that stays behind hands it a downgrade the first time it reads from here.
 agp = "9.4.1"
 
-# Drifted: 1.11.1 in three, 1.12.0 in two.
-composeMultiplatform = "1.12.1"
+# Drifted: 1.11.1 in three, 1.12.0 in two. 1.12.2 is the patch on the held line that opens the
+# software keyboard for a web text field on iOS 27 (CMP-10825); on 1.12.1 a tap focused the field
+# and no keyboard came up, in every WebKit browser on the phone.
+composeMultiplatform = "1.12.2"
 
 # NO ktlint HERE, AND THAT IS THE FIX. The portfolio spelled two different things as one catalog key
 # called `ktlint` — the TOOL in nine repositories, the PLUGIN in four — which is why the same key reads
