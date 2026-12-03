@@ -1,5 +1,6 @@
 package io.github.youndie.sborka
 
+import io.github.youndie.sborka.internal.ComposeRules
 import io.github.youndie.sborka.internal.SborkaVersion
 import org.jlleitschuh.gradle.ktlint.KtlintExtension
 
@@ -39,6 +40,26 @@ plugins {
 // asking for a number typed beside it would be asking for whatever was current when somebody typed.
 dependencies {
     add("ktlintRuleset", "io.github.youndie.sborka:kapkan:${SborkaVersion.CURRENT}")
+}
+
+// A SECOND RULE SET, FOR A MODULE THAT COMPILES COMPOSE — and only for it.
+//
+// `io.nlopez.compose.rules` reads `@Composable` functions, so in a module without the Compose
+// compiler plugin it would be a jar resolved and a provider loaded to find nothing. The convention
+// reacts to the plugin rather than applying it or asking a property, which is how every convention
+// here treats Kotlin: the module says what it is, sborka configures what it said.
+//
+// Not kapkan's bargain. kapkan is ours, each rule in it is one defect this stack paid for, and so
+// there is no knob. This rule set is somebody else's 36 rules, counted over the portfolio at 805
+// findings — so it arrives switched off as a set, and `ComposeRules` names the eight that run. Same
+// absence of a knob, one level down: a module does not choose among them either.
+plugins.withId(ComposeRules.COMPILER_PLUGIN) {
+    dependencies {
+        add("ktlintRuleset", "${ComposeRules.COORDINATE}:${SborkaVersion.COMPOSE_RULES}")
+    }
+    configure<KtlintExtension> {
+        additionalEditorconfig.putAll(ComposeRules.editorconfig())
+    }
 }
 
 configure<KtlintExtension> {

@@ -80,3 +80,7 @@ include(":wasm-two")
 // A library with a C binding, for the refusal of a cinterop klib that a consumer cannot link
 // (sborka#116). Its default shape is the stand's `check`; CI runs the shapes that must be refused.
 include(":cinterop-lib")
+
+// The one module with the Compose compiler plugin: `sborka.lint` adds a second rule set where that
+// plugin is applied, and this is where the stand sees it arrive.
+include(":compose-lib")

@@ -48,6 +48,7 @@ val generateVersionConstant =
         val currentVersion = version.toString()
         val ktlint = libs.versions.ktlintTool.get()
         val jibCore = libs.versions.jibCore.get()
+        val composeRules = libs.versions.composeRules.get()
         // Read out of the PUBLISHED catalog rather than this build's own: that file is where the
         // portfolio's Gradle is decided, and `libs` is only what builds sborka.
         val gradle =
@@ -62,6 +63,7 @@ val generateVersionConstant =
         inputs.property("gradle", gradle)
         inputs.property("ktlint", ktlint)
         inputs.property("jibCore", jibCore)
+        inputs.property("composeRules", composeRules)
         outputs.dir(outputDir)
         doLast {
             val target = outputDir.get().asFile.resolve("io/github/youndie/sborka/internal/SborkaVersion.kt")
@@ -83,6 +85,12 @@ val generateVersionConstant =
                      * number in the same file.
                      */
                     public const val DEFAULT_KTLINT: String = "$ktlint"
+
+                    /**
+                     * The Compose rule set `sborka.lint` adds where the Compose compiler plugin is
+                     * applied. Somebody else's artefact, so unlike kapkan it has a number of its own.
+                     */
+                    public const val COMPOSE_RULES: String = "$composeRules"
 
                     /**
                      * The jib-core `sborka.native-service` builds images with — resolved when the image

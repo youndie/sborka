@@ -305,7 +305,7 @@ ktlint, версия инструмента прибита отсюда, сге�
 
 | свойство | по умолчанию | что делает |
 |---|---|---|
-| `sborka.ktlintVersion` | `1.8.0` | версия **инструмента** (не плагина) |
+| `sborka.ktlintVersion` | `1.8.0` | версия **инструмента** (не плагина). Набор compose-rules ниже собран против неё же |
 
 ### `ktlintFormat` роняет компиляцию: `else -> Unit`
 
@@ -390,6 +390,92 @@ compile-classpath каждого потребителя — публикации
 jar с правилами реально доехал до воркера ktlint; `stand/gradle-plugin/src/main/kotlin/stand/Kapkan.kt`
 существует ровно для этого, и убранная строка `ktlintRuleset` красит стенд с сообщением
 «Ktlint rule with id 'ktlint:kapkan:wall-clock' is unknown or not loaded».
+
+### compose-rules — второй набор, и только там, где есть Compose
+
+Модуль, применивший `org.jetbrains.kotlin.plugin.compose`, получает на `ktlintRuleset` ещё одну
+координату — `io.nlopez.compose.rules:ktlint` (0.6.10, собран против ktlint 1.8.0). Ручки нет и
+здесь: конвенция реагирует на плагин через `plugins.withId`, как на Kotlin, а не спрашивает
+свойство. В модуле без Compose набор не резолвится вовсе.
+
+**Это не сделка kapkan.** kapkan наш, и каждое его правило — один дефект, за который этот стек
+заплатил. Здесь чужие 36 правил, и на портфеле весь набор целиком — **805 находок в 18
+репозиториях** ([results-2026-12-03.txt](research/compose-rules-probe/results-2026-12-03.txt);
+считает [`research/compose-rules-probe/`](research/compose-rules-probe/)). Поэтому набор
+**выключен как набор**, а включены восемь правил поимённо — список в
+`build-logic/conventions/src/main/kotlin/io/github/youndie/sborka/internal/ComposeRules.kt`.
+Правило, приехавшее с бампом версии, остаётся выключенным, пока его не посчитали: то же
+рассуждение, что про прибитую версию форматтера.
+
+**Включено то, что неправильно ведёт себя в рантайме** — 67 находок в 14 репозиториях:
+
+| правило | что ловит | находок |
+|---|---|---|
+| `compose:lambda-param-in-effect` | лямбда-параметр композабла, прочитанный прямо внутри перезапускаемого эффекта: не ключ эффекта и не через `rememberUpdatedState`, то есть эффект продолжает звать лямбду первой композиции | 42 в 10 репозиториях (shashki 19, mani 8) |
+| `compose:content-slot-reused` | один слот вызван в разных ветках или областях — его внутреннее состояние теряется при переходе между ними | 12 в 6 |
+| `compose:modifier-clickable-order` | `clickable` раньше модификатора с формой: область нажатия не берёт форму | 5 в 4 |
+| `compose:mutable-params-check` | изменяемый ненаблюдаемый объект (`ArrayList`, `MutableMap`) параметром композабла: экран показывает устаревшее | 4 в 4 |
+| `compose:modifier-reused-check` | `modifier` использован больше одного раза | 2 в 1 (mani) |
+| `compose:modifier-not-used-at-root` | главный `modifier` применён не к корневому узлу | 1 (mani) |
+| `compose:remember-content-missing-check` | `movableContentOf` без `remember` | 1 (toon-ui) |
+| `compose:remember-missing-check` | состояние, созданное в композабле без `remember` | 0 — включено, потому что ничего не стоит |
+
+**Находка — не дефект.** Ни одну из 67 никто не прочитал; сколько из них настоящие, покажет первый
+репозиторий, взявший эту версию, — как shashki показала про `swallowed-failure`
+([kapkan.md](kapkan.md), «Первый потребитель»).
+
+**Выключено — форма API и то, чему нет замера:**
+
+| правила | находок | почему нет |
+|---|---|---|
+| `modifier-without-default-check`, `modifier-missing-check`, `param-order-check`, `parameter-naming`, `naming-check`, `modifier-naming`, `content-trailing-lambda`, `lambda-param-event-trailing`, `mutable-state-param-check`, `preview-public-check`, `preview-annotation-naming` | 515 | имена, порядок параметров, наличие `modifier`. Это дело ревью, а в опубликованном ките переименование и перестановка — ломающее изменение, которого линтер требовал бы от каждого релиза. 70 из 159 находок `modifier-missing-check` — в тестовых сорс-сетах |
+| `compositionlocal-allowlist` | 129 | правилу нужен список разрешённых `CompositionLocal` на репозиторий, а `.editorconfig` у портфеля один; темы китов объявляют свои локали по делу |
+| `mutable-state-autoboxing`, `modifier-composed-check` | 72 | утверждения о производительности без замера. В этом репозитории правило про скорость несёт строку профиля, из которой оно взято ([research-perf-lint](research/research-perf-lint.md)) |
+| `multiple-emitters-check` | 22 | не прочитано: 8 из 22 — в haul, где представления серверного дерева могут класть несколько узлов в чужой layout нарочно. Гипотеза, не вывод |
+| остальные 14 | 0 | на портфеле не сработали; часть выключена в самом наборе, часть ничего не нашла, и этот прогон одно от другого не отличает |
+
+**Выбор едет в jar, а не в `.editorconfig`.** Список передаётся ktlint через
+`KtlintExtension.additionalEditorconfig` (`ktlint_compose = disabled` и по строке
+`ktlint_compose_<правило> = enabled`). В эталонном `.editorconfig` он означал бы, что репозиторий с
+`sborka.editorconfig=custom` получает набор без списка, то есть все 36 правил разом; а так нет
+репозитория, у которого координата есть, а выбора нет.
+
+**Подавление — только на файл, и это не выбор.** На ktlint 1.8.0 находку этого набора гасит
+`@file:Suppress("ktlint:compose:<правило>", "<причина>")` и ничего мельче. Проверено на стенде
+03.12.2026, одна и та же находка `lambda-param-in-effect`:
+
+| где стоит `@Suppress` | находка |
+|---|---|
+| на функции, до `@Composable` | осталась |
+| на функции, после `@Composable` | осталась |
+| на параметре | осталась |
+| на вызове эффекта | осталась |
+| `@Suppress("compose:…")` без префикса `ktlint:` | осталась |
+| `@file:Suppress(…)` | погашена |
+
+Почему — не выяснено: адаптер набора обходит функции по узлам (`KtlintRule.beforeVisitChildNodes`,
+прочитано в байткоде 0.6.10), так что подавление на функции должно было бы сработать. Следствие
+практическое: подавленный файл молчит целиком, поэтому чинить дешевле, чем подавлять, а причина во
+втором аргументе обязательна по смыслу, хотя `kapkan:suppression-needs-a-reason` её здесь не требует —
+оно смотрит только на id с префиксом `kapkan:` (`SuppressionNeedsAReasonRule.PREFIXES`).
+
+**Сторож проводки — `stand/compose-lib`,** единственный модуль стенда с Compose-плагином, и в нём
+два файла на две тихие поломки:
+
+- `ComposeRulesLoaded.kt` подавляет включённое правило на настоящей находке. Убрать блок
+  `plugins.withId` из `lint.gradle.kts` — стенд красный: «Ktlint rule with id
+  'ktlint:compose:lambda-param-in-effect' is unknown or not loaded». Убрать подавление — красный с
+  текстом самого правила, то есть правило включено.
+- `ComposeRulesSelected.kt` несёт неподавленную находку выключенного `compose:naming-check`. Убрать
+  `additionalEditorconfig` — стенд красный на ней: «Composable functions that return Unit should
+  start with an uppercase letter».
+
+Оба красных прогона и зелёный между ними сделаны 03.12.2026 на `:compose-lib:ktlintCheck`.
+
+**Чего здесь нет.** Времени: сколько второй набор добавляет к `ktlintCheck`, не измерено. И
+`sborka.ktlintVersion`: набор собран против одной версии ktlint, и репозиторий, переопределивший
+инструмент, сочетание проверяет сам — `composeRules` и `ktlintTool` в `gradle/libs.versions.toml`
+двигаются вместе.
 
 ---
 
