@@ -1,0 +1,137 @@
+compose-rules over the portfolio — 2026-12-03
+
+  ktlint-cli 1.8.0, io.nlopez.compose.rules:ktlint 0.6.10, every rule of the set at its default.
+  Windows 11, Temurin 25.0.1, Gradle 9.8.0. Shallow clones of the default branch, taken the same day.
+
+  gradle -p docs/research/compose-rules-probe probe -Prepos=<clones> -Pout=<reports>
+  python3 docs/research/compose-rules-probe/summary.py <reports> \
+      build-logic/conventions/src/main/kotlin/io/github/youndie/sborka/internal/ComposeRules.kt
+
+What this does not say:
+  * sborka's own checkout is counted as silent without having been linted: ktlint refused it on
+    `stand/.editorconfig`, a symlink that a Windows checkout turns into a text file holding a path.
+    It has no `@Composable` in it at that commit.
+  * 14 of the set's 36 rules do not appear below. Some are off by default in the rule set and some
+    found nothing; this run does not tell the two apart.
+  * A finding is a finding, not a defect. Nobody has read the 805 one by one.
+  * The glob is `**/src/**/*.kt`: samples, demos and benches are in, `build/` is out.
+
+The checkouts:
+
+  appframe 269d83e 2026-11-25
+  bochka 4ed2a18 2026-11-25
+  booblik 89d9379 2026-11-26
+  chronik ebd4b3f 2026-11-25
+  haul 0c30061 2026-12-02
+  kachok 6f3211b 2026-11-25
+  kafkakn 9d1558c 2026-11-25
+  katcher 2cff82e 2026-11-16
+  kesh 6dea823 2026-11-25
+  kompot 338347d 2026-12-02
+  konekt 662cb71 2026-11-25
+  kontainer 72b952f 2026-11-25
+  kore 555db3e 2026-11-14
+  kotlin-skills 229e7a2 2026-11-12
+  kvadrant-ui e37ce52 2026-12-02
+  mani 789a882 2026-12-03
+  metrik a30f331 2026-12-02
+  mongkn e67f6b3 2026-11-25
+  mutant-ui 25b980c 2026-12-02
+  oldge-ui 824fa9d 2026-12-02
+  petich 06eee5f 2026-11-25
+  plakat-ui b472e3d 2026-12-03
+  pyatiletka fcef290 2026-12-03
+  s3kn df6c09d 2026-11-09
+  sborka fab9e84 2026-12-03
+  setka 79a20c0 2026-11-02
+  shashki 750c057 2026-12-02
+  shildik 5c0ad2a 2026-12-02
+  smtpkn 34dd7fa 2026-11-25
+  telek 84b49b3 2026-11-25
+  toon-ui 55bdadb 2026-12-03
+  tracy 3889f6b 2026-12-02
+  viddik 2dc096c 2026-11-25
+  vojak 02b5b50 2026-11-25
+
+34 checkouts, 18 with findings, 805 findings
+no findings: youndie_bochka, youndie_booblik, youndie_chronik, youndie_kafkakn, youndie_katcher, youndie_kesh, youndie_kontainer, youndie_kore, youndie_kotlin-skills, youndie_mongkn, youndie_petich, youndie_s3kn, youndie_sborka, youndie_smtpkn, youndie_telek, youndie_vojak
+
+| rule | findings | of them in a test source set | repositories |
+|---|---|---|---|
+| `modifier-without-default-check` | 180 | 4 | 11 |
+| `modifier-missing-check` | 159 | 70 | 16 |
+| `compositionlocal-allowlist` | 129 | 1 | 14 |
+| `parameter-naming` | 67 | 0 | 6 |
+| `mutable-state-autoboxing` | 66 | 24 | 10 |
+| `lambda-param-in-effect` | 42 | 0 | 10 |
+| `param-order-check` | 38 | 3 | 12 |
+| `multiple-emitters-check` | 22 | 2 | 6 |
+| `lambda-param-event-trailing` | 20 | 0 | 8 |
+| `naming-check` | 20 | 4 | 7 |
+| `modifier-naming` | 13 | 1 | 4 |
+| `content-slot-reused` | 12 | 1 | 6 |
+| `content-trailing-lambda` | 9 | 0 | 4 |
+| `preview-public-check` | 7 | 4 | 3 |
+| `modifier-composed-check` | 6 | 0 | 2 |
+| `modifier-clickable-order` | 5 | 0 | 4 |
+| `mutable-params-check` | 4 | 0 | 4 |
+| `modifier-reused-check` | 2 | 0 | 1 |
+| `modifier-not-used-at-root` | 1 | 0 | 1 |
+| `mutable-state-param-check` | 1 | 0 | 1 |
+| `preview-annotation-naming` | 1 | 1 | 1 |
+| `remember-content-missing-check` | 1 | 0 | 1 |
+
+| repository | findings | of the rules switched on |
+|---|---|---|
+| youndie_haul | 161 | 6 |
+| youndie_mutant-ui | 152 | 5 |
+| youndie_plakat-ui | 97 | 4 |
+| youndie_mani | 75 | 11 |
+| youndie_oldge-ui | 47 | 2 |
+| youndie_shashki | 46 | 19 |
+| youndie_toon-ui | 45 | 2 |
+| youndie_kompot | 39 | 5 |
+| youndie_viddik | 29 | 0 |
+| youndie_kvadrant-ui | 26 | 3 |
+| youndie_pyatiletka | 25 | 0 |
+| youndie_metrik | 18 | 1 |
+| youndie_kachok | 16 | 4 |
+| youndie_konekt | 12 | 1 |
+| youndie_appframe | 8 | 1 |
+| youndie_setka | 7 | 3 |
+| youndie_shildik | 1 | 0 |
+| youndie_tracy | 1 | 0 |
+
+switched on: 8 rules, 67 findings in 14 repositories
+  content-slot-reused: 12
+  lambda-param-in-effect: 42
+  modifier-clickable-order: 5
+  modifier-not-used-at-root: 1
+  modifier-reused-check: 2
+  mutable-params-check: 4
+  remember-content-missing-check: 1
+  remember-missing-check: 0
+  never fired here: remember-missing-check
+
+modifier-without-default-check: 109 files; most in Shell.kt (6), HaulHeaderView.kt (6), OrderViews.kt (5)
+modifier-missing-check: 68 files; most in Shell.kt (12), SliderFixtures.kt (11), IconButtonFixtures.kt (10)
+compositionlocal-allowlist: 68 files; most in TestSeams.kt (16), MutantTheme.kt (8), PlakatTheme.kt (7)
+parameter-naming: 29 files; most in WelcomeComponent.kt (11), MainComponent.kt (9), Settings.kt (3)
+mutable-state-autoboxing: 51 files; most in KonektApp.kt (3), SampleApp.kt (3), Showcase.kt (3)
+lambda-param-in-effect: 29 files; most in ShiftScreen.kt (3), MatchingScreen.kt (3), App.kt (2)
+param-order-check: 34 files; most in Basics.kt (3), KvadrantTile.kt (2), HistoryScreen.kt (2)
+multiple-emitters-check: 16 files; most in CatalogViews.kt (2), HaulHeaderView.kt (2), KompotStudio.kt (2)
+lambda-param-event-trailing: 18 files; most in MaterialKit.kt (2), Inspector.kt (2), HaulHeaderView.kt (1)
+naming-check: 9 files; most in MutantIllustration.kt (11), KonektApp.kt (2), KompotStudio.kt (1)
+modifier-naming: 12 files; most in HaulHeaderView.kt (2), MutantButton.kt (1), MutantCarousel.kt (1)
+content-slot-reused: 12 files; most in DemoStrip.kt (1), Shell.kt (1), Storefront.kt (1)
+content-trailing-lambda: 8 files; most in MutantBottomSheet.kt (2), Realtime.kt (1), MutantPullToRefresh.kt (1)
+preview-public-check: 4 files; most in DemoViddik.kt (4), IdePreviewExperiment.kt (1), App.kt (1)
+modifier-composed-check: 5 files; most in MutantTape.kt (2), KvadrantTiltModifier.kt (1), MutantPattern.kt (1)
+modifier-clickable-order: 5 files; most in MenuBar.kt (1), Settings.kt (1), MaterialComponents.kt (1)
+mutable-params-check: 4 files; most in Layers.kt (1), ScreenTree.kt (1), DemoQueue.kt (1)
+modifier-reused-check: 1 files; most in ManiAppNavHost.kt (2)
+modifier-not-used-at-root: 1 files; most in ManiAppNavHost.kt (1)
+mutable-state-param-check: 1 files; most in TransactionComponent.kt (1)
+preview-annotation-naming: 1 files; most in DemoViddik.kt (1)
+remember-content-missing-check: 1 files; most in ToonTransitionHost.kt (1)
