@@ -16,14 +16,14 @@ ktlintPlugin = "14.2.0"
 # version is what sborka COMPILES against and never what a consumer resolves - the repository
 # applying the gate names its own, the way it does for Kotlin. A snapshot line, because razves
 # publishes one per push; pinning it as a runtime dependency would age by design.
-razves = "0.1.0.31"
+razves = "0.1.0.51"
 
 # zavarnik, whose Gradle plugin trains the AOT cache a JVM distribution ships. Same arrangement as
 # razves: `compileOnly` in the conventions so the extension type is on the compile classpath and no
 # zavarnik reaches a consumer's build classpath, and the repository that wants the cache names its
 # own version. A snapshot line for the same reason razves has one — the released 0.1.0 is on the
 # plugin portal and the implementation jar a `compileOnly` needs is published here.
-zavarnik = "0.1.0.40"
+zavarnik = "0.1.1.61"
 
 # The plugin that puts a release on Maven Central. Applied by `sborka.publish` only where a
 # repository asks for it (`sborka.central`), and pinned here rather than in each of them: Central
@@ -61,12 +61,12 @@ junit = "6.1.3"
 # names; what is pinned here is only what the published klibs were compiled against.
 ktor = "3.5.2"
 coroutines = "1.11.0"
-kotlinxIo = "0.9.0"
+kotlinxIo = "0.9.3"
 
 # A binding for the tests only. ktlint's engine logs through slf4j, and without a binding on the
 # test runtime every call into it dies in a static initialiser — 36 tests failing on
 # `NoClassDefFoundError: org/slf4j/LoggerFactory`, which names the class and not the missing artefact.
-slf4j = "2.0.18"
+slf4j = "2.0.20"
 
 # WHAT `:image` READS IMAGES WITH — the two libraries jib-core brings, so the image task (B-33), built
 # on jib-core, adds nothing to a consumer's classpath the check had not brought already.
@@ -124,4 +124,4 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 razves = { id = "io.github.youndie.razves", version.ref = "razves" }
-zavarnik = { id = "io.github.youndie.zavarnik", version = "0.1.0" }
+zavarnik = { id = "io.github.youndie.zavarnik", version = "0.1.1.61" }
