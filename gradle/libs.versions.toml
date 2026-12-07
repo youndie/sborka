@@ -82,7 +82,7 @@ jackson = "2.21.1"
 # source set, shipping two JVM files in a native image and failing under the configuration cache.
 # `sborka.native-service` loads it in an isolated worker, so it is generated into `:core` as a number
 # the convention resolves at run time rather than a jar on every consumer's buildscript classpath.
-jibCore = "0.28.2"
+jibCore = "0.28.3"
 
 [libraries]
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
