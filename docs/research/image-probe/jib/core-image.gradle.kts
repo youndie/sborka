@@ -11,7 +11,7 @@ import com.google.cloud.tools.jib.api.buildplan.Port
 
 buildscript {
     repositories { mavenCentral() }
-    dependencies { classpath("com.google.cloud.tools:jib-core:0.28.2") }
+    dependencies { classpath("com.google.cloud.tools:jib-core:0.28.3") }
 }
 
 tasks.register("imageTar") {
