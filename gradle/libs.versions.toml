@@ -124,4 +124,4 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 razves = { id = "io.github.youndie.razves", version.ref = "razves" }
-zavarnik = { id = "io.github.youndie.zavarnik", version = "0.1.1.61" }
+zavarnik = { id = "io.github.youndie.zavarnik", version = "0.1.1.64" }
