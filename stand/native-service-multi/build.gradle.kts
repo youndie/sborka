@@ -6,8 +6,8 @@
 // has today, and two stage `build/native-image/<konanTarget>/<baseName>`, which is what the next one
 // to add an architecture gets. A stand with only the second would let the first rot.
 //
-// It costs two release links, measured at 9 s for the pair on an apple machine — which is what makes
-// a whole module affordable for one branch of one `if`.
+// It costs two release links (9 s for the pair when it was measured, on an apple machine), which is
+// what makes a whole module affordable for one branch of one `if`.
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -23,17 +23,13 @@ nativeService {
     baseName = "stand-multi"
 }
 
-// TWO TARGETS THE HOST CAN LINK. On an apple machine that is both macOS architectures; on Linux,
-// both Linux ones — a mac cannot produce an ELF and a Linux runner cannot produce a Mach-O.
+// TWO TARGETS EVERY HOST CAN LINK: the two Linux architectures. Kotlin/Native links a Linux target
+// from any host, while a Mach-O needs an apple one. This used to be macOS arm64 + x64 on a mac, until
+// Kotlin 2.5.0 turned `macosX64()` into a compile error ("Compilation for this target is no longer
+// supported"), which fails this script on every host, Linux CI included.
 kotlin {
-    val mac = System.getProperty("os.name").startsWith("Mac")
-    if (mac) {
-        macosArm64()
-        macosX64()
-    } else {
-        linuxX64()
-        linuxArm64()
-    }
+    linuxX64()
+    linuxArm64()
 }
 
 // ONE STAGED BINARY PER TARGET, EACH UNDER ITS OWN KONAN NAME.
@@ -51,11 +47,7 @@ val verifyStagedImages =
 
         val imageDir = layout.buildDirectory.dir("native-image")
         val name = nativeService.baseName
-        val expected = if (System.getProperty("os.name").startsWith("Mac")) {
-            setOf("macos_arm64", "macos_x64")
-        } else {
-            setOf("linux_x64", "linux_arm64")
-        }
+        val expected = setOf("linux_x64", "linux_arm64")
         doLast {
             val root = imageDir.get().asFile
             val staged =
