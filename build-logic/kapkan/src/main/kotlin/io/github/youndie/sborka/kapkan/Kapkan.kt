@@ -1,11 +1,11 @@
 package io.github.youndie.sborka.kapkan
 
-import com.pinterest.ktlint.cli.ruleset.core.api.RuleSetProviderV3
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import com.pinterest.ktlint.rule.engine.core.api.RuleProvider
-import com.pinterest.ktlint.rule.engine.core.api.RuleSetId
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.cli.ruleset.core.api.RuleSetV2Provider
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleSetId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2Provider
 import org.jetbrains.kotlin.psi.KtFile
 
 /**
@@ -17,8 +17,8 @@ import org.jetbrains.kotlin.psi.KtFile
  */
 internal const val KAPKAN: String = "kapkan"
 
-internal val ABOUT: Rule.About =
-    Rule.About(
+internal val ABOUT: RuleV2.About =
+    RuleV2.About(
         maintainer = "youndie",
         repositoryUrl = "https://github.com/youndie/sborka",
         issueTrackerUrl = "https://github.com/youndie/sborka/issues",
@@ -33,16 +33,16 @@ internal fun ruleId(name: String): RuleId = RuleId("$KAPKAN:$name")
  * nobody reads twice. Seven rules, and the set is the whole configuration surface: a rule is here or
  * it is not.
  */
-public class KapkanRuleSetProvider : RuleSetProviderV3(RuleSetId(KAPKAN)) {
-    override fun getRuleProviders(): Set<RuleProvider> =
+public class KapkanRuleSetProvider : RuleSetV2Provider(RuleSetId(KAPKAN)) {
+    override fun getRuleProviders(): Set<RuleV2Provider> =
         setOf(
-            RuleProvider { CancellationSwallowedRule() },
-            RuleProvider { ForeignImportInCommonRule() },
-            RuleProvider { NativeIdentifierRule() },
-            RuleProvider { SignalHandlerInKotlinRule() },
-            RuleProvider { SwallowedFailureRule() },
-            RuleProvider { WallClockRule() },
-            RuleProvider { SuppressionNeedsAReasonRule() },
+            RuleV2Provider { CancellationSwallowedRule() },
+            RuleV2Provider { ForeignImportInCommonRule() },
+            RuleV2Provider { NativeIdentifierRule() },
+            RuleV2Provider { SignalHandlerInKotlinRule() },
+            RuleV2Provider { SwallowedFailureRule() },
+            RuleV2Provider { WallClockRule() },
+            RuleV2Provider { SuppressionNeedsAReasonRule() },
         )
 }
 

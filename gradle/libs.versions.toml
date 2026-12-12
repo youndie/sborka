@@ -10,7 +10,7 @@ kotlin = "2.5.0"
 # `catalog/sborka.versions.toml`'s company by accident: that file already names a KSP version for
 # the repositories that agree on one, and this line is what sborka itself builds the fixture with.
 ksp = "2.3.15"
-ktlintPlugin = "14.2.0"
+ktlintPlugin = "15.0.1"
 
 # razves, whose Gradle plugin carries the size gate. `compileOnly` in the conventions, so this
 # version is what sborka COMPILES against and never what a consumer resolves - the repository
@@ -37,14 +37,14 @@ mavenPublish = "0.37.0"
 
 # The FORMATTER, and the default `sborka.lint` hands to every consumer. Generated into `:core` so the
 # number lives here and nowhere else — the same file sborka is linted from.
-ktlintTool = "1.8.0"
+ktlintTool = "2.0.0"
 
 # THE COMPOSE RULE SET `sborka.lint` puts beside kapkan on `ktlintRuleset`, in a module that applies
 # the Compose compiler plugin and nowhere else. Generated into `:core` like the formatter above, and
 # for the same reason. It is somebody else's rule set, so WHICH of its rules run is not decided by
 # this number: `ComposeRules` names them, and a rule a bump brings in stays off until it is counted.
-# 0.6.10 is compiled against ktlint 1.8.0 — move the two together.
-composeRules = "0.6.10"
+# 0.7.0 is compiled against ktlint 2.0.0 (0.6.10 was the last for ktlint 1.x) — move the two together.
+composeRules = "0.7.0"
 
 # For `stand/compose-lib` only: the smallest thing that lets a `@Composable` compile, so that the
 # stand can prove the rule set above reaches a worker. sborka configures no Compose and names none
@@ -98,12 +98,12 @@ zavarnik-gradle-plugin = { module = "io.github.youndie:zavarnik-gradle-plugin", 
 # THE RULE API kapkan IS WRITTEN AGAINST, at the same version as the tool that loads it. `compileOnly`
 # in `:kapkan`: ktlint puts these on the worker classpath itself, and a ruleset jar carrying a second
 # copy of them is a second copy of `RuleId` — which is not the `RuleId` the engine matches against.
-ktlint-rule-engine-core = { module = "com.pinterest.ktlint:ktlint-rule-engine-core", version.ref = "ktlintTool" }
-ktlint-cli-ruleset-core = { module = "com.pinterest.ktlint:ktlint-cli-ruleset-core", version.ref = "ktlintTool" }
+ktlint-rule-engine-core = { module = "io.github.ktlint.core:ktlint-rule-engine-core", version.ref = "ktlintTool" }
+ktlint-cli-ruleset-core = { module = "io.github.ktlint.core:ktlint-cli-ruleset-core", version.ref = "ktlintTool" }
 # The engine and the standard rules, for the tests only: a rule is tested by running ktlint over a
 # snippet, and one test runs the standard ruleset beside kapkan to pin how the two read one `@Suppress`.
-ktlint-rule-engine = { module = "com.pinterest.ktlint:ktlint-rule-engine", version.ref = "ktlintTool" }
-ktlint-ruleset-standard = { module = "com.pinterest.ktlint:ktlint-ruleset-standard", version.ref = "ktlintTool" }
+ktlint-rule-engine = { module = "io.github.ktlint.core:ktlint-rule-engine", version.ref = "ktlintTool" }
+ktlint-ruleset-standard = { module = "io.github.ktlint.core:ktlint-ruleset-standard", version.ref = "ktlintTool" }
 # Named by coordinate in `lint.gradle.kts`, never depended on from here: the entry exists so that the
 # version above is one Renovate can see and one `docs/research/compose-rules-probe` can be held to.
 compose-rules-ktlint = { module = "io.nlopez.compose.rules:ktlint", version.ref = "composeRules" }

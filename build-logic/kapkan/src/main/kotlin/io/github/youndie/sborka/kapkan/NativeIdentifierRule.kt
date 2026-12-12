@@ -1,9 +1,7 @@
 package io.github.youndie.sborka.kapkan
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtPackageDirective
 
@@ -70,15 +68,11 @@ import org.jetbrains.kotlin.psi.KtPackageDirective
  * that does not apply `sborka.lint` does not get it at all.
  */
 public class NativeIdentifierRule :
-    Rule(
+    RuleV2(
         ruleId = ruleId("native-identifier"),
         about = ABOUT,
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         // THE SOURCE SET IS DECIDED ON THE FILE NODE, and a file the native compiler never sees is
         // not walked at all — most of a JVM repository's files, which is most of the portfolio.
         if (node.treeParent == null) {
@@ -87,8 +81,8 @@ public class NativeIdentifierRule :
             return
         }
         when (val psi = node.psi) {
-            is KtNamedDeclaration -> psi.nameIdentifier?.let { judge(psi.name, it.node, emit) }
-            is KtPackageDirective -> psi.packageNames.forEach { judge(it.getReferencedName(), it.node, emit) }
+            is KtNamedDeclaration -> psi.nameIdentifier?.let { judge(psi.name, it.node) }
+            is KtPackageDirective -> psi.packageNames.forEach { judge(it.getReferencedName(), it.node) }
             else -> Unit
         }
     }
@@ -96,7 +90,6 @@ public class NativeIdentifierRule :
     private fun judge(
         name: String?,
         at: ASTNode,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
     ) {
         if (name == null) return
         val illegal = ILLEGAL.filter { it in name }
@@ -107,7 +100,6 @@ public class NativeIdentifierRule :
             "Kotlin/Native refuses `$name` in $sourceSet — Name contains illegal characters: " +
                 "\"$illegal\" — and the JVM accepts it, so a JVM test run stays green and the build " +
                 "that goes red is the native compile",
-            false,
         )
     }
 

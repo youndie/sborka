@@ -1,10 +1,8 @@
 package io.github.youndie.sborka.kapkan
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -70,26 +68,19 @@ import org.jetbrains.kotlin.psi.KtValueArgument
  * What is left is one suppression per such block, and the suppression has to say which one it is.
  */
 public class CancellationSwallowedRule :
-    Rule(
+    RuleV2(
         ruleId = ruleId("cancellation-swallowed"),
         about = ABOUT,
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         when (val psi = node.psi) {
-            is KtCallExpression -> visitRunCatching(psi, emit)
-            is KtCatchClause -> visitCatch(psi, emit)
+            is KtCallExpression -> visitRunCatching(psi)
+            is KtCatchClause -> visitCatch(psi)
             else -> Unit
         }
     }
 
-    private fun visitRunCatching(
-        call: KtCallExpression,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
-    ) {
+    private fun visitRunCatching(call: KtCallExpression) {
         if (call.calleeExpression?.text != "runCatching") return
         if (!suspends(call)) return
         emit(
@@ -98,14 +89,10 @@ public class CancellationSwallowedRule :
                 "coroutine leaves it running and hands the caller the cancellation dressed as a " +
                 "failure — use a runCatching that rethrows CancellationException first, or say in a " +
                 "@Suppress why this block cannot be cancelled",
-            false,
         )
     }
 
-    private fun visitCatch(
-        clause: KtCatchClause,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
-    ) {
+    private fun visitCatch(clause: KtCatchClause) {
         val parameter = clause.catchParameter ?: return
         val caught = parameter.typeReference?.text?.substringAfterLast('.') ?: return
         // THE SAME TWO TYPES `swallowed-failure` ASKS ABOUT, and for the same reason: a `catch` that
@@ -120,7 +107,6 @@ public class CancellationSwallowedRule :
                 "and the coroutine that was cancelled goes on running — rethrow it in a " +
                 "catch (e: CancellationException) ahead of this one, or say in a @Suppress why " +
                 "nothing here can be cancelled",
-            false,
         )
     }
 

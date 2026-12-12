@@ -113,7 +113,7 @@ jobs:
           version=${{ needs.publish.outputs.version }}
           url=https://reposilite.kotlin.website/snapshots/io/github/youndie/sborka/kapkan/$version/kapkan-$version.jar
           curl --fail --silent --show-error --location "$url" --output kapkan.jar
-          service=META-INF/services/com.pinterest.ktlint.cli.ruleset.core.api.RuleSetProviderV3
+          service=META-INF/services/io.github.ktlint.core.cli.ruleset.core.api.RuleSetV2Provider
           unzip -p kapkan.jar "$service" > provider.txt
           provider=$(cat provider.txt)
           test -n "$provider"

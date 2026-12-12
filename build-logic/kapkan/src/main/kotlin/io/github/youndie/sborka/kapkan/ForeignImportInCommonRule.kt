@@ -1,9 +1,7 @@
 package io.github.youndie.sborka.kapkan
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
 import org.jetbrains.kotlin.psi.KtFile
 
 /**
@@ -25,15 +23,11 @@ import org.jetbrains.kotlin.psi.KtFile
  * `startsWith("android.")` is what separates the two, and the dot is load-bearing.
  */
 public class ForeignImportInCommonRule :
-    Rule(
+    RuleV2(
         ruleId = ruleId("foreign-import-in-common"),
         about = ABOUT,
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         // The whole rule is one pass over the import list, so it runs on the file node and then stops
         // the traversal — the same shape ktlint's own `filename` rule uses. Visiting every node to
         // find imports would walk the body of every file in the portfolio for nothing.
@@ -53,7 +47,6 @@ public class ForeignImportInCommonRule :
                 directive.node.startOffset,
                 "$imported is $platform code in $sourceSet — it cannot compile for every target this " +
                     "module declares, and the target that finds out is whichever one compiles last",
-                false,
             )
         }
         stopTraversalOfAST()

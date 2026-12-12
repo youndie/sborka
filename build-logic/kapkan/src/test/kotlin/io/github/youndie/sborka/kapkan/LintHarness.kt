@@ -1,9 +1,9 @@
 package io.github.youndie.sborka.kapkan
 
-import com.pinterest.ktlint.rule.engine.api.Code
-import com.pinterest.ktlint.rule.engine.api.KtLintRuleEngine
-import com.pinterest.ktlint.rule.engine.api.LintError
-import com.pinterest.ktlint.rule.engine.core.api.RuleProvider
+import io.github.ktlint.core.rule.engine.api.Code
+import io.github.ktlint.core.rule.engine.api.KtLintRuleEngine
+import io.github.ktlint.core.rule.engine.api.LintError
+import io.github.ktlint.core.rule.engine.core.api.RuleV2Provider
 import java.nio.file.Path
 
 /**
@@ -17,7 +17,7 @@ import java.nio.file.Path
 internal fun lint(
     code: String,
     path: String = "/repo/module/src/commonMain/kotlin/Sample.kt",
-    rules: Set<RuleProvider> = KapkanRuleSetProvider().getRuleProviders(),
+    rules: Set<RuleV2Provider> = KapkanRuleSetProvider().getRuleProviders(),
 ): List<LintError> {
     val errors = mutableListOf<LintError>()
     KtLintRuleEngine(ruleProviders = rules)
