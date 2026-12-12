@@ -4,12 +4,12 @@
 # former a release of the latter.
 
 [versions]
-kotlin = "2.4.20"
+kotlin = "2.5.0"
 
 # KSP, for the stand module that proves `sborka.kmp` wires a common-metadata processor. Not in
 # `catalog/sborka.versions.toml`'s company by accident: that file already names a KSP version for
 # the repositories that agree on one, and this line is what sborka itself builds the fixture with.
-ksp = "2.3.12"
+ksp = "2.3.15"
 ktlintPlugin = "14.2.0"
 
 # razves, whose Gradle plugin carries the size gate. `compileOnly` in the conventions, so this
@@ -49,7 +49,7 @@ composeRules = "0.6.10"
 # For `stand/compose-lib` only: the smallest thing that lets a `@Composable` compile, so that the
 # stand can prove the rule set above reaches a worker. sborka configures no Compose and names none
 # to anybody; the portfolio's number is `composeMultiplatform` in the published catalog.
-composeRuntime = "1.12.2"
+composeRuntime = "1.13.0"
 junit = "6.1.3"
 
 # WHAT `:platform-probe` IS BUILT AGAINST, and the reason that module exists at all. Its assertions
