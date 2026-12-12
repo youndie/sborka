@@ -46,8 +46,9 @@ agp = "9.5.3"
 
 # Drifted: 1.11.1 in three, 1.12.0 in two. Never below 1.12.2: that patch opens the software keyboard
 # for a web text field on iOS 27 (CMP-10825); on 1.12.1 a tap focused the field and no keyboard came
-# up, in every WebKit browser on the phone. 1.13.0's Android artefacts ask for compileSdk 37 and
-# AGP 9.1 or newer (androidx.compose.ui 1.13.0's aar-metadata).
+# up, in every WebKit browser on the phone. 1.13.0's Android artefacts ask for AGP 9.1 or newer and
+# for compileSdk 37 with minor API level 1 — `compileSdk { version = release(37) { minorApiLevel = 1 } }`
+# in a consumer; plain 37 fails the aar-metadata check of the androidx artefacts behind it.
 composeMultiplatform = "1.13.0"
 
 # NO ktlint HERE, AND THAT IS THE FIX. The portfolio spelled two different things as one catalog key
