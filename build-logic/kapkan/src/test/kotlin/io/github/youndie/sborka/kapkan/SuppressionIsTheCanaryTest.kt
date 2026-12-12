@@ -1,6 +1,6 @@
 package io.github.youndie.sborka.kapkan
 
-import com.pinterest.ktlint.ruleset.standard.StandardRuleSetProvider
+import io.github.ktlint.core.ruleset.standard.StandardRuleSetProvider
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

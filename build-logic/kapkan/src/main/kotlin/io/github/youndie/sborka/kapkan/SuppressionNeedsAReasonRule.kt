@@ -1,9 +1,7 @@
 package io.github.youndie.sborka.kapkan
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 
@@ -38,15 +36,11 @@ import org.jetbrains.kotlin.psi.KtStringTemplateExpression
  * defending against — a rule cannot outrank its own name — and it is one line in a diff.
  */
 public class SuppressionNeedsAReasonRule :
-    Rule(
+    RuleV2(
         ruleId = ruleId("suppression-needs-a-reason"),
         about = ABOUT,
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         val entry = node.psi as? KtAnnotationEntry ?: return
         if (entry.shortName?.asString() !in SUPPRESS) return
 
@@ -68,7 +62,6 @@ public class SuppressionNeedsAReasonRule :
             "${suppressed.joinToString()} is switched off here and the annotation does not say why — " +
                 "add the reason as a second string, in words somebody who has not read this file can " +
                 "act on",
-            false,
         )
     }
 

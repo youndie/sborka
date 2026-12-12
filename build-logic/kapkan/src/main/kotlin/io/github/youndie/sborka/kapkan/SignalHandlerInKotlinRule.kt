@@ -1,9 +1,7 @@
 package io.github.youndie.sborka.kapkan
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -70,21 +68,17 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * is reached. See `docs/kapkan.md` §13.
  */
 public class SignalHandlerInKotlinRule :
-    Rule(
+    RuleV2(
         ruleId = ruleId("signal-handler-in-kotlin"),
         about = ABOUT,
-    ),
-    RuleAutocorrectApproveHandler {
+    ) {
     /** The names `platform.posix.signal` answers to in this file: `signal`, or its `as` alias. */
     private var signalNames: Set<String> = emptySet()
 
     /** Properties in this file whose initialiser is a `staticCFunction`. */
     private var bridges: Set<String> = emptySet()
 
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
-    ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         // THE GATE IS DECIDED ON THE FILE NODE, and a file that does not import POSIX's `signal` or
         // `sigaction` is not walked at all — every file in the portfolio but a handful.
         if (node.treeParent == null) {
@@ -101,8 +95,8 @@ public class SignalHandlerInKotlinRule :
             return
         }
         when (val psi = node.psi) {
-            is KtCallExpression -> if (isPosixSignal(psi)) psi.valueArguments.forEach { judge(it, emit) }
-            is KtBinaryExpression -> if (isHandlerAssignment(psi)) judge(psi.right, emit)
+            is KtCallExpression -> if (isPosixSignal(psi)) psi.valueArguments.forEach { judge(it) }
+            is KtBinaryExpression -> if (isHandlerAssignment(psi)) judge(psi.right)
             else -> Unit
         }
     }
@@ -122,16 +116,10 @@ public class SignalHandlerInKotlinRule :
         return name in HANDLER_FIELDS
     }
 
-    private fun judge(
-        argument: KtValueArgument,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
-    ) = judge(argument.getArgumentExpression(), emit)
+    private fun judge(argument: KtValueArgument) = judge(argument.getArgumentExpression())
 
-    private fun judge(
-        expression: KtExpression?,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
-    ) {
-        if (expression != null && isHandler(expression)) report(expression, emit)
+    private fun judge(expression: KtExpression?) {
+        if (expression != null && isHandler(expression)) report(expression)
     }
 
     private fun importsPosixSignals(file: KtFile): Boolean {
@@ -176,10 +164,7 @@ public class SignalHandlerInKotlinRule :
         return call?.calleeExpression?.text == "staticCFunction"
     }
 
-    private fun report(
-        handler: KtExpression,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
-    ) {
+    private fun report(handler: KtExpression) {
         emit(
             handler.node.startOffset,
             "a signal handler written in Kotlin — a staticCFunction enters the Kotlin runtime on " +
@@ -187,7 +172,6 @@ public class SignalHandlerInKotlinRule :
                 "kills or hangs the process whatever the body does; write the handler in C, in a cinterop " +
                 ".def after `---`, doing one atomic store, as kore's koreSignal.def and razves's " +
                 "sampler.def do",
-            false,
         )
     }
 

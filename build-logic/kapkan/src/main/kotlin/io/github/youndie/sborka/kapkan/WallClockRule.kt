@@ -1,9 +1,7 @@
 package io.github.youndie.sborka.kapkan
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 
@@ -31,15 +29,11 @@ import org.jetbrains.kotlin.psi.KtQualifiedExpression
  * saying which file owns time in this repository.
  */
 public class WallClockRule :
-    Rule(
+    RuleV2(
         ruleId = ruleId("wall-clock"),
         about = ABOUT,
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         val call = node.psi as? KtCallExpression ?: return
         val callee = call.calleeExpression?.text ?: return
         if (callee != "now" && callee != "currentTimeMillis") return
@@ -58,7 +52,6 @@ public class WallClockRule :
             call.node.startOffset,
             "$receiver.$callee() reads the clock of whatever machine this runs on — a time that has " +
                 "to agree with somebody else's is a value carried on the wire, not one read here",
-            false,
         )
     }
 

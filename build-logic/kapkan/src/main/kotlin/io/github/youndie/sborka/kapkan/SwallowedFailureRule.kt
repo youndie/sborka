@@ -1,10 +1,8 @@
 package io.github.youndie.sborka.kapkan
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtCatchClause
@@ -55,26 +53,19 @@ import org.jetbrains.kotlin.psi.KtValueArgument
  * in a `suspend fun` whose Result is folded onto the screen answers this rule and not that one.
  */
 public class SwallowedFailureRule :
-    Rule(
+    RuleV2(
         ruleId = ruleId("swallowed-failure"),
         about = ABOUT,
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         when (val psi = node.psi) {
-            is KtCallExpression -> visitRunCatching(psi, emit)
-            is KtCatchClause -> visitCatch(psi, emit)
+            is KtCallExpression -> visitRunCatching(psi)
+            is KtCatchClause -> visitCatch(psi)
             else -> Unit
         }
     }
 
-    private fun visitRunCatching(
-        call: KtCallExpression,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
-    ) {
+    private fun visitRunCatching(call: KtCallExpression) {
         if (call.calleeExpression?.text != "runCatching") return
         val chain = chainOf(call)
         if (chain.any { it in READS_THE_FAILURE }) return
@@ -83,14 +74,10 @@ public class SwallowedFailureRule :
             call.node.startOffset,
             "the Result of this runCatching is discarded, so a failure inside it happened and nobody " +
                 "can find out — read it, or say in a @Suppress why nobody needs to",
-            false,
         )
     }
 
-    private fun visitCatch(
-        clause: KtCatchClause,
-        emit: (Int, String, Boolean) -> AutocorrectDecision,
-    ) {
+    private fun visitCatch(clause: KtCatchClause) {
         val parameter = clause.catchParameter ?: return
         val name = parameter.name ?: return
         // A SPECIFIC TYPE IS A DECISION. `catch (e: SerializationException)` names what it expects and
@@ -104,7 +91,6 @@ public class SwallowedFailureRule :
             clause.node.startOffset,
             "this catches every $caught and never looks at $name — the failure is gone, and the log " +
                 "that would have named it does not exist",
-            false,
         )
     }
 
