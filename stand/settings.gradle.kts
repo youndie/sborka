@@ -6,14 +6,14 @@
 pluginManagement {
     includeBuild("../build-logic")
     repositories {
-        gradlePluginPortal()
         // razves, applied by `:native-service` the way a repository applies it. Written out by hand
         // here for the same reason every repository writes it out: `pluginManagement` is evaluated
         // before any settings plugin is applied, so the one sborka brings arrives too late to resolve
-        // a plugin.
+        // a plugin. First, for the reason the settings plugin gives where it warns about the order.
         maven("https://reposilite.kotlin.website/snapshots") {
             content { includeGroupByRegex("io\\.github\\.youndie.*") }
         }
+        gradlePluginPortal()
         mavenCentral()
     }
 }

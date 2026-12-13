@@ -66,13 +66,16 @@ precondition and one more: a merge to `main` must not deploy anything by itself
 ## Quick start
 
 **`settings.gradle.kts`** — the snapshot repository is written out by hand, and it has to be:
-`pluginManagement` is evaluated before any settings plugin is applied, including this one.
+`pluginManagement` is evaluated before any settings plugin is applied, including this one. It goes
+**first**: Gradle asks plugin repositories in order, and a `429 Too Many Requests` from Central in front
+of it fails the build as "plugin was not found", with no status code, though the plugin is right there.
+Filtered to the portfolio's groups, it is never asked for anything else.
 
 ```kotlin
 pluginManagement {
     repositories {
-        gradlePluginPortal()
-        mavenCentral()
+        // First, and filtered: an error from any repository in front of it fails the plugin lookup
+        // as "not found" (see sborka's settings plugin, which warns when it is not first).
         maven("https://reposilite.kotlin.website/snapshots") {
             content {
                 // Обе группы. Портфель переезжает на `io.github.youndie`, и sborka уже там —
@@ -82,6 +85,8 @@ pluginManagement {
                 includeGroupByRegex("ru\\.workinprogress.*")
             }
         }
+        gradlePluginPortal()
+        mavenCentral()
     }
 }
 
