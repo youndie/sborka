@@ -5,6 +5,7 @@ import io.github.youndie.sborka.internal.Joins
 import io.github.youndie.sborka.internal.MethodSizes
 import io.github.youndie.sborka.internal.SborkaVersion
 import io.github.youndie.sborka.internal.Suppressions
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
 import org.gradle.api.logging.Logging
 import org.gradle.util.GradleVersion
 
@@ -120,6 +121,42 @@ dependencyResolutionManagement {
                 from("io.github.youndie.sborka:catalog:$catalogVersion")
             }
         }
+    }
+}
+
+// THE SNAPSHOT SERVER FIRST AMONG THE PLUGIN REPOSITORIES, for every plugin resolved after this one.
+//
+// `pluginManagement` is the block this plugin cannot write (see above), and every repository wrote it
+// from the example in `docs/migration.md` as it used to be: the Plugin Portal and Central first, the
+// snapshot server last. That order fails builds, and fails them under the wrong name. Gradle asks
+// plugin repositories in order, and when one of them ERRORS rather than misses — Central answers
+// GitHub runners "429 Too Many Requests" whenever many builds start at once — the marker lookup says
+// the plugin "was not found in any of the following sources", with no status code anywhere, even
+// though the server further down holds it. Reproduced on Gradle 9.8.2: a server answering 503 in
+// front of the snapshot server fails the build in ten seconds; the snapshot server in front, filtered
+// to the portfolio's group, and the other one is never asked. A rerun "fixed" it every time, which is
+// why it took fourteen red runs to look.
+//
+// By the time this runs, this plugin has itself been resolved through the order as written, so that
+// line in `settings.gradle.kts` still has to be moved by hand — the warning says which. What this does
+// on its own is serve every plugin the BUILD SCRIPTS ask for (razves, viddik, zavarnik) in the order
+// that cannot be failed by Central.
+run {
+    val repositories = settings.pluginManagement.repositories
+    val snapshots =
+        repositories.withType(MavenArtifactRepository::class.java).firstOrNull {
+            it.url.host == "reposilite.kotlin.website" && it.url.path.trimEnd('/') == "/snapshots"
+        }
+    val position = snapshots?.let { repositories.indexOf(it) } ?: -1
+    if (snapshots != null && position > 0) {
+        repositories.remove(snapshots)
+        repositories.addFirst(snapshots)
+        Logging.getLogger("sborka").warn(
+            "settings.gradle.kts: the snapshot server is repository ${position + 1} in pluginManagement, " +
+                "after one that can answer 429 and fail the lookup as \"plugin was not found\". Move " +
+                "maven(\"https://reposilite.kotlin.website/snapshots\") to the top of " +
+                "pluginManagement.repositories, keeping its content filter. See docs/migration.md.",
+        )
     }
 }
 

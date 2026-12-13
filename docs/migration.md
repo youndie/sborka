@@ -32,10 +32,12 @@ curl -s https://reposilite.kotlin.website/snapshots/io/github/youndie/sborka/con
 ```kotlin
 pluginManagement {
     repositories {
-        gradlePluginPortal()
-        mavenCentral()
         // Выписывается руками, и иначе нельзя: pluginManagement вычисляется до применения любого
         // settings-плагина — включая тот, который через него же и достаётся.
+        //
+        // И первым, с фильтром: ошибка любого репозитория перед ним (429 от Central раннерам
+        // GitHub) валит поиск плагина как «was not found», без кода ответа, хотя плагин лежит здесь.
+        // Фильтр не даёт спрашивать его о чём-то ещё.
         maven("https://reposilite.kotlin.website/snapshots") {
             name = "wip-snapshots"
             content {
@@ -46,6 +48,8 @@ pluginManagement {
                 includeGroupByRegex("ru\\.workinprogress.*")
             }
         }
+        gradlePluginPortal()
+        mavenCentral()
     }
 }
 
