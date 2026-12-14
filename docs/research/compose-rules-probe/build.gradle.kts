@@ -23,7 +23,7 @@ repositories {
 
 dependencies {
     runtimeOnly("com.pinterest.ktlint:ktlint-cli:1.8.0")
-    runtimeOnly("io.nlopez.compose.rules:ktlint:0.6.10")
+    runtimeOnly("io.nlopez.compose.rules:ktlint:0.7.0")
 }
 
 val ktlint = configurations.runtimeClasspath
