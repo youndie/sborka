@@ -56,16 +56,17 @@ object DeclaredTests {
     // last. One repository went red on a runner whose filesystem listed `nativeTest` after `jvmTest`
     // and green on one that did not, with the same commit on both: 2 tests declared and run, 3
     // demanded from the native file.
+    //
+    // [excluded] are the task's exclude patterns, applied as [ExcludePattern] describes: a pattern
+    // that names a class takes the class out, one that names a method takes that method out of the
+    // class's count, and a class whose every test is excluded is not expected at all — JUnit writes
+    // no result file for it.
     fun declaredIn(
         sourceDirs: Iterable<File>,
         testClassesDirs: Iterable<File>,
         excluded: Set<String> = emptySet(),
     ): Declared {
-        // MATCHED AGAINST THE FULLY QUALIFIED NAME, because that is what Gradle's patterns are about.
-        // Taking the tail after the last dot instead turns `com.example.stand.*` into `*`, which
-        // matches every class in the module and silently switches the whole check off — measured, by
-        // watching the module's own `jvmTest` stop reporting anything at all.
-        val excludedNames = excluded.map { pattern -> Regex(Regex.escape(pattern).replace("*", "\\E.*\\Q")) }
+        val patterns = excluded.map(::ExcludePattern)
         val compiled =
             testClassesDirs
                 .filter { it.isDirectory }
@@ -112,28 +113,80 @@ object DeclaredTests {
                         .let { found ->
                             found.mapIndexed { index, (name, start) ->
                                 val end = found.getOrNull(index + 1)?.second ?: text.length
-                                Found(name, packageName, file, annotation.findAll(text.substring(start, end)).count())
+                                Found(name, packageName, file, testsIn(text.substring(start, end)))
                             }
                         }
-                }.filter { it.count > 0 && it.name in compiled }
-                .filterNot { found -> excludedNames.any { it.matches(found.qualifiedName) } }
-                .groupBy { it.name }
+                }.filter { it.tests.isNotEmpty() && it.name in compiled }
+                .filterNot { found -> patterns.any { it.excludesClass(found) } }
+                .map { found ->
+                    found to found.tests.count { test -> patterns.none { it.excludesMethod(found, test) } }
+                }
+                // EVERY TEST EXCLUDED IS A CLASS NOT EXPECTED. JUnit writes no result file for it, and
+                // demanding one reads as "reported nothing at all" with nothing wrong behind it.
+                .filter { (_, count) -> count > 0 }
+                .groupBy({ (found, _) -> found.name })
 
         // NEVER ONE FILE QUIETLY STANDING FOR ANOTHER. A name two files declare is set aside and handed
         // back, for the caller to say so, rather than resolved by which of them came last.
         return Declared(
-            counts = found.filterValues { it.size == 1 }.mapValues { (_, files) -> files.single().count },
-            ambiguous = found.filterValues { it.size > 1 }.mapValues { (_, files) -> files.map { it.file } },
+            counts = found.filterValues { it.size == 1 }.mapValues { (_, files) -> files.single().second },
+            ambiguous = found.filterValues { it.size > 1 }.mapValues { (_, files) -> files.map { it.first.file } },
         )
     }
+
+    // The method name after each `@Test`, as declared — a backtick name keeps its spaces, because that
+    // is how a Gradle pattern spells it. Null where no `fun` follows, which no pattern can then match:
+    // such a test stays counted, and a pattern meant for it shows up as a shortfall rather than as
+    // nothing.
+    private fun testsIn(block: String): List<String?> =
+        annotation.findAll(block).map { testFunction.find(block, it.range.last)?.let(::functionName) }.toList()
+
+    private fun functionName(match: MatchResult): String = match.groupValues[1].ifEmpty { match.groupValues[2] }
+
+    private val testFunction = Regex("""\bfun\s+(?:`([^`]+)`|(\w+))""")
 
     private class Found(
         val name: String,
         packageName: String,
         val file: File,
-        val count: Int,
+        val tests: List<String?>,
     ) {
         val qualifiedName = if (packageName.isEmpty()) name else "$packageName.$name"
+    }
+
+    /**
+     * One `excludeTestsMatching` pattern, matched the way Gradle's own `ClassTestSelectionMatcher`
+     * matches it — read off its bytecode in Gradle 9.8, not guessed:
+     *
+     * - `*` is any run of characters, dots included, and the rest is literal;
+     * - the pattern is held against the class name, and against `class.method`;
+     * - a pattern whose first character is upper case is about the SIMPLE class name, any other about
+     *   the fully qualified one.
+     *
+     * MATCHED AGAINST THE FULLY QUALIFIED NAME otherwise, because that is what Gradle's patterns are
+     * about. Taking the tail after the last dot instead turns `com.example.stand.*` into `*`, which
+     * matches every class in the module and silently switches the whole check off — measured, by
+     * watching the module's own `jvmTest` stop reporting anything at all.
+     *
+     * Not handled: a pattern naming a nested class (`Outer$Inner`) or a parameterised case (`[...]`).
+     * Such a pattern takes nothing out of what is expected, so the test it excludes is announced as a
+     * shortfall — loud, never silently unchecked.
+     */
+    private class ExcludePattern(
+        pattern: String,
+    ) {
+        private val regex = Regex(pattern.split('*').joinToString(".*") { Regex.escape(it) })
+
+        private val bySimpleName = pattern.firstOrNull()?.isUpperCase() == true
+
+        fun excludesClass(found: Found): Boolean = regex.matches(target(found))
+
+        fun excludesMethod(
+            found: Found,
+            method: String?,
+        ): Boolean = method != null && regex.matches("${target(found)}.$method")
+
+        private fun target(found: Found): String = if (bySimpleName) found.name else found.qualifiedName
     }
 
     // `--tests` ON THE COMMAND LINE, WHICH IS A DIFFERENT FILTER FROM THE BUILD SCRIPT'S.

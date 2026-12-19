@@ -139,6 +139,129 @@ class DeclaredTestsTest {
         assertTrue(declared.counts.isEmpty())
     }
 
+    @Test
+    fun `an excluded method is taken out of its class's count`(
+        @TempDir tmp: File,
+    ) {
+        // petich's PetichTest with one test excluded by `pkg.Class.method`: 215 green and the task
+        // failed, because the guard took out excluded classes and read an excluded method as a test JUnit
+        // did not run. The name is a backtick one with spaces, which is how the pattern spells it too.
+        val classes = petichTest(tmp)
+
+        val declared =
+            DeclaredTests.declaredIn(
+                listOf(File(tmp, "src")),
+                listOf(classes),
+                excluded = setOf("pkg.PetichTest.a compensation announces what it undid"),
+            )
+        assertEquals(mapOf("PetichTest" to 2), declared.counts)
+        assertTrue(DeclaredTests.shortfalls(declared.counts, mapOf("PetichTest[jvm]" to 2)).isEmpty())
+    }
+
+    @Test
+    fun `a class whose every test is excluded is not expected`(
+        @TempDir tmp: File,
+    ) {
+        // JUnit writes no result file for it, and the guard used to say it "reported nothing at all".
+        val classes = petichTest(tmp)
+
+        val declared =
+            DeclaredTests.declaredIn(
+                listOf(File(tmp, "src")),
+                listOf(classes),
+                excluded =
+                    setOf(
+                        "pkg.PetichTest.a compensation announces what it undid",
+                        "pkg.PetichTest.plain",
+                        "pkg.PetichTest.returnsAValue",
+                    ),
+            )
+        assertTrue(declared.counts.isEmpty())
+    }
+
+    @Test
+    fun `a non-void test is still caught with an exclude present`(
+        @TempDir tmp: File,
+    ) {
+        // The defect the guard exists for: `returnsAValue` is expression-bodied and returns a value, so
+        // JUnit does not run it. An exclude elsewhere in the class must not hide that.
+        val classes = petichTest(tmp)
+
+        val oneLeft =
+            DeclaredTests
+                .declaredIn(listOf(File(tmp, "src")), listOf(classes), excluded = setOf("pkg.PetichTest.plain"))
+        assertEquals(
+            listOf("pkg.PetichTest[jvm] declares 2 @Test and JUnit ran 1"),
+            DeclaredTests.shortfalls(oneLeft.counts, mapOf("pkg.PetichTest[jvm]" to 1)),
+        )
+
+        // Every other test excluded: the non-void one is all that is expected, and nothing reports it.
+        val noneLeft =
+            DeclaredTests.declaredIn(
+                listOf(File(tmp, "src")),
+                listOf(classes),
+                excluded = setOf("pkg.PetichTest.plain", "pkg.PetichTest.a compensation*"),
+            )
+        assertEquals(
+            listOf("PetichTest declares 1 @Test and reported nothing at all"),
+            DeclaredTests.shortfalls(noneLeft.counts, emptyMap()),
+        )
+    }
+
+    @Test
+    fun `a method pattern is matched the way Gradle matches it`(
+        @TempDir tmp: File,
+    ) {
+        // `*` spans any characters, dots included; a pattern that starts upper case is about the simple
+        // class name. Both read off Gradle's ClassTestSelectionMatcher.
+        val classes = petichTest(tmp)
+        val src = listOf(File(tmp, "src"))
+
+        assertEquals(
+            mapOf("PetichTest" to 1),
+            DeclaredTests.declaredIn(src, listOf(classes), excluded = setOf("pkg.*.a compensation*", "*.plain")).counts,
+        )
+        assertEquals(
+            mapOf("PetichTest" to 2),
+            DeclaredTests.declaredIn(src, listOf(classes), excluded = setOf("PetichTest.plain")).counts,
+        )
+        // An excluded class by its simple name, which the fully qualified reading never matched.
+        assertTrue(DeclaredTests.declaredIn(src, listOf(classes), excluded = setOf("PetichTest")).counts.isEmpty())
+        // A pattern for another class, or another method, changes nothing.
+        assertEquals(
+            mapOf("PetichTest" to 3),
+            DeclaredTests
+                .declaredIn(src, listOf(classes), excluded = setOf("pkg.OtherTest.plain", "pkg.PetichTest.pla"))
+                .counts,
+        )
+    }
+
+    // Three tests, one a backtick name with spaces and one non-void. Returns the classes directory.
+    private fun petichTest(tmp: File): File {
+        val src = File(tmp, "src/commonTest/kotlin/pkg").apply { mkdirs() }
+        File(src, "PetichTest.kt").writeText(
+            """
+            package pkg
+
+            class PetichTest {
+                @Test
+                fun `a compensation announces what it undid`() {}
+
+                @Test
+                @Ignore
+                fun plain() {}
+
+                @Test
+                fun returnsAValue() = listOf(1)
+            }
+            """.trimIndent(),
+        )
+        return File(tmp, "classes").apply {
+            mkdirs()
+            File(this, "PetichTest.class").writeText("")
+        }
+    }
+
     // katcher's `client` as it was on the red runs: the JVM file with two tests, the native one with
     // three, one compiled class between them. Returns the JVM test source directory.
     private fun sameNamedTests(tmp: File): File {
