@@ -95,8 +95,11 @@ if (SborkaSettings.flag(project, "sborka.declaredTests", default = true)) {
             // rather than a defect. AN INCLUDE SELECTS AND AN EXCLUDE NARROWS, and treating them the
             // same cost this check a whole module once: a task with an include pattern is deliberately
             // running a subset, so there is nothing to compare; a task with an exclude runs everything
-            // else, so it is still worth checking — with the excluded classes taken out of what is
-            // expected rather than the check taken out of the build.
+            // else, so it is still worth checking — with what it excludes taken out of what is expected
+            // rather than the check taken out of the build. That is classes AND methods:
+            // `excludeTestsMatching("pkg.SomeTest.someMethod")` once read as a test JUnit did not run,
+            // and failed a task whose every remaining test was green. A class whose every test is
+            // excluded writes no result file, so it is not expected at all.
             //
             // Announced rather than skipped quietly. A check that silently declines to check is the
             // same shape of silence it exists to catch.
