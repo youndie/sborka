@@ -25,6 +25,12 @@ razves = "0.1.0.51"
 # plugin portal and the implementation jar a `compileOnly` needs is published here.
 zavarnik = "0.1.1.61"
 
+# kaputt, the mutation engine `sborka.mutation` APPLIES - unlike razves and zavarnik it rides on the
+# build classpath of every consumer, the trade ktlint makes: the version is the portfolio's decision,
+# and nineteen repositories naming it would bump it nineteen times. The owner's fork, published per
+# push to its `snapshots` branch; its compiler plugin is built for exactly the Kotlin above.
+kaputt = "0.1.0.6"
+
 # The plugin that puts a release on Maven Central. Applied by `sborka.publish` only where a
 # repository asks for it (`sborka.central`), and pinned here rather than in each of them: Central
 # refuses a bundle for reasons that are the plugin's business -- a missing javadoc jar, an unsigned
@@ -94,6 +100,7 @@ ktlint-gradle-plugin = { module = "org.jlleitschuh.gradle:ktlint-gradle", versio
 maven-publish-gradle-plugin = { module = "com.vanniktech:gradle-maven-publish-plugin", version.ref = "mavenPublish" }
 razves-gradle-plugin = { module = "io.github.youndie.razves:gradle-plugin", version.ref = "razves" }
 zavarnik-gradle-plugin = { module = "io.github.youndie:zavarnik-gradle-plugin", version.ref = "zavarnik" }
+kaputt-gradle-plugin = { module = "io.github.youndie.kaputt:kaputt-gradle-plugin", version.ref = "kaputt" }
 
 # THE RULE API kapkan IS WRITTEN AGAINST, at the same version as the tool that loads it. `compileOnly`
 # in `:kapkan`: ktlint puts these on the worker classpath itself, and a ruleset jar carrying a second

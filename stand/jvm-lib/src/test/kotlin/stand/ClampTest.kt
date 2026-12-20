@@ -25,13 +25,13 @@ class ClampTest {
 
 /**
  * A test that cannot pass without an argument the build delivered, which is what makes it a control
- * for `sborkaMutation.forkJvmArgs`.
+ * for the JVMs `mutationTest` forks.
  *
- * `test` and `mutationTest` deliver it through different mechanisms — a system property on the `Test`
- * task, and pitest's `--jvmArgs` for the minions it forks. The second one is easy to leave out and
- * impossible to notice: everything about the mutation run looks the same, and pitest reports a suite
- * that fails on its own. So the stand asks for it in both, and a convention that stops passing it
- * fails `:jvm-lib:mutationTest` in this repository rather than in a repository being migrated.
+ * `test` gets it as a system property on the `Test` task; a mutant run gets it only if the engine
+ * forks with that task's arguments. Under pitest it did not, and the gap was impossible to notice:
+ * everything about the mutation run looked the same, and pitest reported a suite that failed on its
+ * own. So the stand asks for it in both, and an engine that stops passing it fails
+ * `:jvm-lib:mutationTest` in this repository rather than in a repository being migrated.
  */
 class ForkedArgumentTest {
     @Test
