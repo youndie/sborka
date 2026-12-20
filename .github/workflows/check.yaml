@@ -21,6 +21,12 @@ jobs:
       - name: Check
         run: ./gradlew check --no-daemon
 
+      # `sborka.mutation` in the stand, named rather than reached from `check`: kaputt instruments the
+      # compilations only for a task asked for by name. Runs the whole of `:jvm-lib`, and its
+      # `ForkedArgumentTest` fails the baseline if the forks lose the `Test` task's arguments.
+      - name: Mutation run in the stand
+        run: ./gradlew -p stand :jvm-lib:mutationTest --no-daemon
+
       # THE CONTROL FOR THE LINK QUEUE (#132). `check` above includes the stand's `verifyWebLinks`,
       # which demands that its two wasm links did not overlap. That verdict means something only if
       # the same observer sees an overlap when nothing queues them — so the switch goes off here, and

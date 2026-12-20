@@ -434,7 +434,10 @@ tasks.register("check") {
     // AND the tasks the conventions REGISTER, which `check` does not reach on its own. A task that is
     // registered and never executed is the shape of defect these conventions exist to catch: it
     // compiles, it appears in `tasks`, and it fails the first time somebody runs it.
-    dependsOn(":jvm-lib:mutationTest")
+    //
+    // Except `:jvm-lib:mutationTest`, which CI runs as a step of its own: kaputt instruments the
+    // compilations only when the task is NAMED on the command line, and reached from here it refuses
+    // to run (`ran as a dependency of another task`), which is the right refusal.
     dependsOn(":gradle-plugin:verifyPublicationShape")
     dependsOn(verifyPublications)
     dependsOn(verifyLocalRepository)

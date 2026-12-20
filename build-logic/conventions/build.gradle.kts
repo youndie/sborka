@@ -34,6 +34,12 @@ dependencies {
     // about.
     implementation(libs.maven.publish.gradle.plugin)
 
+    // APPLIED BY SBORKA, by `sborka.mutation`, and so on the classpath for the same reason ktlint is:
+    // which mutation engine runs, and at which version, is the portfolio's decision. Its plugin class
+    // implements a Kotlin Gradle plugin interface, which is fine here for the reason it is fine for
+    // every convention that reacts to Kotlin: the consumer's own Kotlin plugin is on a parent loader.
+    implementation(libs.kaputt.gradle.plugin)
+
     // NOT applied by sborka either, and for the reason stated for Kotlin below: `sborka.native-service`
     // configures the size gate, it does not choose razves' version. A module applies
     // `io.github.youndie.razves` itself at the version its own catalog names, and the convention reacts

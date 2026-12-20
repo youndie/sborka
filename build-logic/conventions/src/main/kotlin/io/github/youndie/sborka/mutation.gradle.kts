@@ -1,7 +1,6 @@
 package io.github.youndie.sborka
 
-import io.github.youndie.sborka.internal.PitestArguments
-import io.github.youndie.sborka.internal.SborkaSettings
+import dev.pott.kaputt.gradle.MutationExtension
 
 // Mutation testing as a run rather than an exercise.
 //
@@ -10,80 +9,29 @@ import io.github.youndie.sborka.internal.SborkaSettings
 // coverage, and stays green if the check it was written for is removed. Hence a task: the same
 // question asked in order, rather than wherever attention happened to reach.
 //
-// THE TASK IS NOT PART OF `check` AND MUST NOT BE. It is slow, and its result is not a threshold but a
-// list of survivors, each of which is read on its own — a survival percentage is as meaningless a
-// number as a coverage percentage. And a survivor is a hypothesis, not a verdict: it says a mutation
-// went unnoticed, not which lever is the right one to add.
+// THE TASK IS NOT PART OF `check` AND MUST NOT BE. Its result is not a threshold but a list of
+// survivors, each of which is read on its own, and a survivor is a hypothesis, not a verdict: it says
+// a mutation went unnoticed, not which lever is the right one to add.
+//
+// THE ENGINE IS KAPUTT, a Kotlin compiler plugin, not pitest. pitest mutates JVM bytecode, so it saw
+// neither a Kotlin/Native target nor the source a mutant came from, it needed a package to be told,
+// and its forked minions got none of the `Test` task's arguments. kaputt mutates IR, runs every
+// Kotlin target's own tests, and forks with the `Test` task's JVM arguments.
+//
+// THE DEFAULT IS THE CHANGE, not the module: only the lines changed since `origin/main`, plus what is
+// uncommitted. That is the run somebody makes after writing a test and the code it tests - seconds,
+// not the tens of minutes a whole module takes - and a module-wide run is one property away:
+// `-Pmutation.changedLines=false`, or `-Pmutation.since=<ref>` for another base.
 //
 // Applied per module, on purpose: the modules worth mutating are the ones holding code that runs in
 // production, and a benchmark or a fuzz target is neither.
 
 plugins {
     id("io.github.youndie.sborka.base")
+    id("dev.pott.kaputt")
 }
 
-val pitestVersion = providers.gradleProperty("sborka.pitestVersion").orElse("1.25.9").get()
-val pitestJunitVersion = providers.gradleProperty("sborka.pitestJunit5Version").orElse("1.2.3").get()
-val targetPackage =
-    providers.gradleProperty("sborka.mutationPackage").orNull
-        ?: error(
-            "sborka.mutationPackage is not set. pitest needs to be told which classes to mutate and " +
-                "which tests to run; without it the run either mutates the whole classpath or nothing. " +
-                "Set it in gradle.properties, for example `sborka.mutationPackage=com.example.app`.",
-        )
-
-// What the minions need on top of what `test` gives them, said by the repository that knows.
-val options = extensions.create<MutationOptions>("sborkaMutation")
-
-plugins.withId("org.jetbrains.kotlin.jvm") {
-    val pitest = configurations.create("pitest")
-    dependencies.add("pitest", "org.pitest:pitest-command-line:$pitestVersion")
-    dependencies.add("pitest", "org.pitest:pitest-junit5-plugin:$pitestJunitVersion")
-
-    // Everything the task needs, resolved HERE, at configuration time, into values the configuration
-    // cache can hold: a launcher provider, three file collections, a string. A `SourceSet` captured
-    // into the task instead is refused by name, and the message names the type rather than the line.
-    val sourceSets = extensions.getByType<SourceSetContainer>()
-    val main = sourceSets.getByName("main")
-    val test = sourceSets.getByName("test")
-    val launcher =
-        extensions
-            .getByType<JavaToolchainService>()
-            .launcherFor { languageVersion.set(JavaLanguageVersion.of(SborkaSettings.jvmToolchain(project))) }
-
-    // Only this module's code is mutated, but everything it lives on goes on the path.
-    val sourceDirs = files(main.allSource.srcDirs)
-    val mutable = main.output.classesDirs
-    val fullPath = test.runtimeClasspath
-
-    // Narrow the run to one class or family: `-PmutationTarget=…S3Handler`. A whole module takes tens
-    // of minutes, and narrowing it is the only way to ask about ONE place and get the answer today.
-    val target = providers.gradleProperty("mutationTarget").orElse("$targetPackage.*")
-    val reportDir = layout.buildDirectory.dir("reports/pitest")
-
-    tasks.register<JavaExec>("mutationTest") {
-        group = "verification"
-        description = "Breaks this module one place at a time and says what the tests did not notice"
-
-        // The classes have to be compiled and the tests green beforehand: pitest refuses to mutate
-        // code whose suite fails without a mutation, and that is the right refusal.
-        dependsOn(tasks.named("test"))
-
-        classpath = pitest
-        mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")
-        javaLauncher.set(launcher)
-        outputs.dir(reportDir)
-
-        argumentProviders.add(
-            PitestArguments(
-                reportDir = reportDir,
-                targetClasses = target,
-                targetTests = "$targetPackage.*",
-                sourceDirs = sourceDirs,
-                mutableCodePaths = mutable,
-                runtimeClasspath = fullPath,
-                forkJvmArgs = options.forkJvmArgs,
-            ),
-        )
-    }
+extensions.configure<MutationExtension>("mutation") {
+    since.convention("origin/main")
+    changedLinesOnly.convention(true)
 }

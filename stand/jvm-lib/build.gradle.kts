@@ -18,15 +18,18 @@ publishing {
     }
 }
 
-// THE CONTROL FOR `forkJvmArgs`, in both places a test can be run from.
+// THE CONTROL FOR THE FORKS' ARGUMENTS, said once, on the `Test` task.
 //
-// `ForkedArgumentTest` fails without this property, so the pair below is what keeps
-// `sborkaMutation.forkJvmArgs` honest: drop the second one and `mutationTest` fails here, in a run
-// nobody had to remember to make.
+// `ForkedArgumentTest` fails without this property. kaputt forks every mutant run with the `Test`
+// task's own JVM arguments, so this one line has to reach `test` and `mutationTest` both: an engine
+// that forked without it would fail its baseline here, in a run nobody had to remember to make.
 tasks.withType<Test>().configureEach {
     systemProperty("stand.forkArgument", "delivered")
 }
 
-sborkaMutation {
-    forkJvmArgs.add("-Dstand.forkArgument=delivered")
+// THE WHOLE MODULE, not the change. The convention mutates the lines changed since `origin/main`,
+// and on a pull request that does not touch this module that is nothing: a run of zero mutants
+// passes and proves no more than a task that never ran.
+mutation {
+    since.unsetConvention()
 }
