@@ -29,7 +29,7 @@ zavarnik = "0.1.1.61"
 # build classpath of every consumer, the trade ktlint makes: the version is the portfolio's decision,
 # and nineteen repositories naming it would bump it nineteen times. The owner's fork, published per
 # push to its `snapshots` branch; its compiler plugin is built for exactly the Kotlin above.
-kaputt = "0.1.0.15"
+kaputt = "0.1.0.17"
 
 # The plugin that puts a release on Maven Central. Applied by `sborka.publish` only where a
 # repository asks for it (`sborka.central`), and pinned here rather than in each of them: Central
